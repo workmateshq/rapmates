@@ -47,3 +47,8 @@
   .slot .slot-name { font-size: 14px; }
   .mode-opt b { font-size: 19px; }
 }
+
+/* Your own tile: click it to change your name */
+#lobby-card .slot.editable { cursor: pointer; }
+#lobby-card .slot.editable:hover { filter: brightness(1.15); }
+#lobby-card .slot.editable .slot-tag::after { content: ' · EDIT'; color: #8f8a80; }

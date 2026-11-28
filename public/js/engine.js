@@ -160,8 +160,8 @@
     }
 
     // Everyone picks their own name; a clash gets a number ("Zak 2"), and no name becomes "Rapper".
-    pickName(preferredName) {
-      const used = new Set([...this.members.values()].map((m) => m.name.toLowerCase()));
+    pickName(preferredName, exceptId = null) {
+      const used = new Set([...this.members.values()].filter((m) => m.id !== exceptId).map((m) => m.name.toLowerCase()));
       const base = sanitizeName(preferredName) || 'Rapper';
       if (!used.has(base.toLowerCase())) return base;
       for (let n = 2; ; n++) {
@@ -294,6 +294,7 @@
      */
     input(id, msg) {
       if (!msg || typeof msg !== 'object') return false;
+      if (msg.type === 'rename') return this.rename(id, msg.name);
       if (msg.type === 'mode') return this.setMode(id, msg.mode);
       if (!this.started) return false;
       if (msg.type === 'skipIntro') return this.skipIntro(id);
@@ -471,6 +472,16 @@
         ...this.phasePayload(),
         ...this.lobbyPayload(),
       };
+    }
+
+    // Anyone can change their name (from their tile in the lobby); a clash gets a number, as when joining.
+    rename(id, name) {
+      const m = this.members.get(id);
+      if (!m || !sanitizeName(name)) return false;
+      m.name = this.pickName(name, id);
+      if (this.wb && this.wb.totals.has(id)) this.wb.totals.get(id).name = m.name;
+      this.broadcastLobby();
+      return true;
     }
 
     broadcastLobby() {

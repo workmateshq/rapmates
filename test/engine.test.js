@@ -367,3 +367,17 @@ test('the round-end voiceover cycles 1-6 across turns, picked by the host', () =
   }
   assert.deepEqual(seen, [1, 2, 3, 4, 5, 6, 1]);
 });
+
+test('renaming: from the lobby, a clash gets a number, empty names are refused', () => {
+  const ctx = makeRoom();
+  ctx.room.join('p1', 'Zak');
+  ctx.room.join('p2', 'Bo');
+  assert.ok(ctx.room.input('p1', { type: 'rename', name: '  Ned Kelly ' }));
+  assert.equal(ctx.room.members.get('p1').name, 'Ned Kelly');
+  assert.equal(ctx.last('lobbyUpdate').data.players[0].name, 'Ned Kelly');
+  assert.ok(ctx.room.input('p2', { type: 'rename', name: 'ned kelly' }));
+  assert.equal(ctx.room.members.get('p2').name, 'ned kelly 2');
+  assert.ok(ctx.room.input('p1', { type: 'rename', name: 'Ned Kelly' }), 'keeping your own name is fine');
+  assert.equal(ctx.room.members.get('p1').name, 'Ned Kelly');
+  assert.equal(ctx.room.input('p1', { type: 'rename', name: '   ' }), false);
+});

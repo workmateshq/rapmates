@@ -378,6 +378,9 @@
       const p = players.find((pl) => pl.number === i + 1);
       const isYou = p && (p.id === state.playerId || p === PREVIEW);
       const key = p ? `${p.id}|${p.name}` : '';
+      slot.classList.toggle('editable', !!isYou && p !== PREVIEW);
+      if (isYou && p !== PREVIEW) slot.title = 'Change your name';
+      else slot.removeAttribute('title');
       if (slot.dataset.key === key) {
         slot.querySelector('.slot-tag').textContent = slotTag(p, isYou);
         return;
@@ -520,14 +523,16 @@
   net.setName(savedName());
   // Runs `then` once there's a name: asks in the pop-up (always, or only if there isn't one yet).
   let afterName = null;
-  function withName(then, { always = false } = {}) {
+  function withName(then, { always = false, editing = false } = {}) {
     const name = savedName();
-    if (name && !always) {
+    if (name && !always && !editing) {
       net.setName(name);
       return then();
     }
     afterName = then;
-    $('name-modal-input').value = name;
+    $('name-kicker').textContent = editing ? 'Change your name' : 'Welcome to Rapmates';
+    $('name-submit').textContent = editing ? 'Save' : "Let's go";
+    $('name-modal-input').value = editing && me() ? me().name : name;
     $('name-overlay').classList.add('show');
     setTimeout(() => { $('name-modal-input').focus(); $('name-modal-input').select(); }, 50);
   }
@@ -547,6 +552,14 @@
     const then = afterName;
     afterName = null;
     if (then) then();
+  });
+
+  // Your own tile in the lobby: change your name.
+  $('slots').addEventListener('click', (e) => {
+    if (!e.target.closest('.slot.editable') || !state.playerId) return;
+    withName(() => {
+      if (me() && me().name !== savedName()) net.emit('input', { type: 'rename', name: savedName() });
+    }, { editing: true });
   });
 
   $('create-btn').addEventListener('click', () => withName(() => {
@@ -881,7 +894,7 @@
     const crowd = state.lobby.crowd.length;
     if (crowd) {
       const chip = document.createElement('div');
-      chip.className = 'chip-p';
+      chip.className = 'chip-p crowd';
       chip.style.setProperty('--pc', '#8a8a8a');
       chip.innerHTML = `<span class="dot">👥</span><span>Crowd: ${crowd}</span>`;
       chips.append(chip);
