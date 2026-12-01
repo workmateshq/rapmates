@@ -302,9 +302,9 @@
   const ROUND_END_DELAY = 2.5; // seconds after the golf clap starts
   const adlibBuffers = {};
   // Where each ad-lib's hit is in its file, so it can land on the beat.
-  const ADLIB_HIT_SEC = { faaah: 0.2, damn: 0.03, bruh: 0.03, 'gah-dayum': 0.34, 'vine-boom': 0.09, 'youtube-slam': 0.14 };
+  const ADLIB_HIT_SEC = { faaah: 0.2, damn: 0.03, bruh: 0.03, 'gah-dayum': 0.34, 'vine-boom': 0.09, 'youtube-slam': 0.14, 'thy-church-bell': 0.05 };
   // How loud each ad-lib plays (1 = as recorded).
-  const ADLIB_LEVEL = { faaah: 0.4, damn: 1, bruh: 1, 'gah-dayum': 1, 'vine-boom': 0.7, 'youtube-slam': 0.75 };
+  const ADLIB_LEVEL = { faaah: 0.4, damn: 1, bruh: 1, 'gah-dayum': 1, 'vine-boom': 0.7, 'youtube-slam': 0.75, 'oh-my-god-meme': 0.9, 'thy-church-bell': 1, 'huh-cat-meme': 0.75 };
   let clapLoading = false;
   const loadSample = (a, url) => fetch(url)
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
@@ -1553,7 +1553,7 @@
     const startAt = localNow() + SOLO_LEAD_MS;
     const turn = {
       rapperId: 'solo', name: state.solo.name, color: '#F6C445', startAt, endAt: startAt + Engine.turnLengthMs(track),
-      pairs: Words.drawPairs(), trackId: track.id, bpm: track.bpm, adlib: soloAdlib(), roundEnd: (soloRoundEnds++ % Engine.ROUND_ENDS) + 1,
+      pairs: Words.drawPairs(), trackId: track.id, bpm: track.bpm, adlib: soloAdlib(), adlibEnd: soloAdlib(), roundEnd: (soloRoundEnds++ % Engine.ROUND_ENDS) + 1,
     };
     showError('');
     enterGame();
@@ -1955,21 +1955,26 @@
       const t = start + (stage.introBeats - COUNT_IN + i) * stage.beatSec;
       if (t > a.currentTime) audio.clicks.push(...sfx.count(t, i === COUNT_IN - 1));
     }
-    // The ad-lib on every turn: its hit lands on the downbeat of rap bar 13 in Freestyle, or on the last beat
-    // of bar 6 (just before the last line) in Write Bars.
-    const adlib = stage.forcedAdlib || (typeof stage.turn.adlib === 'string' ? stage.turn.adlib : null);
-    if (adlib && adlibBuffers[adlib]) {
-      const beat = stage.introBeats + (stage.wb ? 5 * BPB + 3 : 12 * BPB);
-      const t = start + beat * stage.beatSec - (ADLIB_HIT_SEC[adlib] || 0);
-      if (t > a.currentTime) {
-        const src = a.createBufferSource();
-        src.buffer = adlibBuffers[adlib];
-        const level = a.createGain();
-        level.gain.value = ADLIB_LEVEL[adlib] ?? 1;
-        src.connect(level).connect(sfxGain);
-        src.start(t);
-        audio.clicks.push(src);
-      }
+    // The ad-libs: in Freestyle one on the downbeat of rap bar 13 and another on the last beat of bar 15 (just
+    // before the last bar); in Write Bars one on the last beat of bar 6 (just before the last line).
+    const playAdlib = (name, beat) => {
+      if (!name || !adlibBuffers[name]) return;
+      const t = start + beat * stage.beatSec - (ADLIB_HIT_SEC[name] || 0);
+      if (t <= a.currentTime) return;
+      const src = a.createBufferSource();
+      src.buffer = adlibBuffers[name];
+      const level = a.createGain();
+      level.gain.value = ADLIB_LEVEL[name] ?? 1;
+      src.connect(level).connect(sfxGain);
+      src.start(t);
+      audio.clicks.push(src);
+    };
+    const named = (v) => (typeof v === 'string' ? v : null);
+    const adlib = stage.forcedAdlib || named(stage.turn.adlib);
+    if (stage.wb) playAdlib(adlib, stage.introBeats + 5 * BPB + 3);
+    else {
+      playAdlib(adlib, stage.introBeats + 12 * BPB);
+      playAdlib(stage.forcedAdlib || named(stage.turn.adlibEnd), stage.introBeats + (stage.rapBars - 2) * BPB + 3);
     }
     if (DEBUG_CLICK) {
       const beats = (track.introBars + stage.rapBars) * BPB;

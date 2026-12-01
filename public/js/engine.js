@@ -37,7 +37,7 @@
   // Who performs Write Bars lines: the rapper live, or the robot MC with a male or female voice.
   const VOICES = ['self', 'male', 'female'];
   const ROUND_ENDS = 6; // sfx/round-end-01.mp3 .. -06.mp3
-  const ADLIBS = ['faaah', 'damn', 'bruh', 'gah-dayum', 'vine-boom', 'youtube-slam']; // sfx/<name>.mp3, one per turn
+  const ADLIBS = ['faaah', 'damn', 'bruh', 'gah-dayum', 'vine-boom', 'youtube-slam', 'oh-my-god-meme', 'thy-church-bell', 'huh-cat-meme']; // sfx/<name>.mp3, one per turn
   const VOICE_ACCENTS = ['GB', 'US']; // the robot voice's accent, picked at random per performance
   const WB_BPM = 90; // only the 90 BPM tracks: room to say the lines
   const MIC_DROP_MS = 7000; // the mic-drop takeover after a rapper finishes, before the vote / next rapper
@@ -354,7 +354,7 @@
       this.turnIndex = index;
       const track = Tracks.pickTrack(this.lastTrackId, this.random);
       this.lastTrackId = track.id;
-      this.turn = { rapperId: this.order[index], startAt, endAt: startAt + turnLengthMs(track), pairs, trackId: track.id, bpm: track.bpm, adlib: this.nextAdlib(), roundEnd: this.nextRoundEnd() };
+      this.turn = { rapperId: this.order[index], startAt, endAt: startAt + turnLengthMs(track), pairs, trackId: track.id, bpm: track.bpm, adlib: this.nextAdlib(), adlibEnd: this.nextAdlib(), roundEnd: this.nextRoundEnd() };
       this.votes = new Map();
       this.phase = 'turn';
       if (announce) this.broadcast('phase', this.phasePayload());

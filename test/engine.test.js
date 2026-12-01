@@ -377,3 +377,10 @@ test('renaming: from the lobby, a clash gets a number, empty names are refused',
   assert.equal(ctx.room.members.get('p1').name, 'Ned Kelly');
   assert.equal(ctx.room.input('p1', { type: 'rename', name: '   ' }), false);
 });
+
+test('Freestyle turns carry two ad-libs: bar 13 and just before the last bar, never the same one', () => {
+  const ctx = startedRoom(2);
+  const { adlib, adlibEnd } = ctx.room.turn;
+  assert.ok(ADLIBS.includes(adlib) && ADLIBS.includes(adlibEnd));
+  assert.notEqual(adlib, adlibEnd);
+});
