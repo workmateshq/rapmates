@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  GameRoom, generateRoomCode, standingsOf, turnLengthMs, TICK_RATE, LEAD_MS, VOTE_SECONDS, SCORE_MS, MIC_DROP_MS, INTRO_MS, MAX_PLAYERS, NAME_MAX, sanitizeName,
+  GameRoom, generateRoomCode, standingsOf, turnLengthMs, TICK_RATE, LEAD_MS, VOTE_SECONDS, SCORE_MS, MIC_DROP_MS, INTRO_MS, MAX_PLAYERS, NAME_MAX, sanitizeName, ADLIBS,
 } = require('../public/js/engine.js');
 const Words = require('../public/js/words.js');
 const Tracks = require('../public/js/tracks.js');
@@ -309,18 +309,14 @@ test('the loop ticks at TICK_RATE', () => {
   assert.ok(Words.PAIRS.length === 150);
 });
 
-test('the "faaah" ad-lib lands about every 3rd turn: never twice running, always by the 4th', () => {
-  for (const r of [0, 0.49, 0.51, 0.99]) {
-    const room = new GameRoom('TEST', { broadcast() {}, send() {}, setInterval: () => 1, clearInterval() {}, random: () => r, now: () => 0 });
-    const picks = Array.from({ length: 24 }, () => room.nextAdlib());
-    const named = picks.filter(Boolean);
-    named.forEach((n, i) => assert.equal(n, ['faaah', 'damn'][i % 2], 'they alternate'));
-    const gaps = [];
-    let last = -1;
-    picks.forEach((p, i) => { if (p) { gaps.push(i - last); last = i; } });
-    assert.ok(gaps.length >= 6, `${gaps.length} ad-libs in 24 turns`);
-    gaps.forEach((g) => assert.ok(g >= 3 && g <= 4, `gap ${g}`));
-  }
+test('every turn gets an ad-lib, picked at random from all of them, never the same twice running', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const room = new GameRoom('TEST', { broadcast() {}, send() {}, setInterval: () => 1, clearInterval() {}, random, now: () => 0 });
+  const picks = Array.from({ length: 120 }, () => room.nextAdlib());
+  picks.forEach((p) => assert.ok(ADLIBS.includes(p), `${p} is an ad-lib`));
+  picks.slice(1).forEach((p, i) => assert.notEqual(p, picks[i], 'not twice running'));
+  assert.deepEqual([...new Set(picks)].sort(), [...ADLIBS].sort(), 'every one comes up');
 });
 
 test('Freestyle: a 7-second mic drop after the 16 bars, then the vote', () => {

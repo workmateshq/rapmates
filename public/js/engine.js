@@ -37,7 +37,7 @@
   // Who performs Write Bars lines: the rapper live, or the robot MC with a male or female voice.
   const VOICES = ['self', 'male', 'female'];
   const ROUND_ENDS = 6; // sfx/round-end-01.mp3 .. -06.mp3
-  const ADLIBS = ['faaah', 'damn']; // sfx/<name>.mp3, alternated
+  const ADLIBS = ['faaah', 'damn', 'bruh', 'gah-dayum', 'vine-boom', 'youtube-slam']; // sfx/<name>.mp3, one per turn
   const VOICE_ACCENTS = ['GB', 'US']; // the robot voice's accent, picked at random per performance
   const WB_BPM = 90; // only the 90 BPM tracks: room to say the lines
   const MIC_DROP_MS = 7000; // the mic-drop takeover after a rapper finishes, before the vote / next rapper
@@ -127,8 +127,7 @@
       this.members = new Map(); // id -> { id, role: 'player'|'crowd', number, name, color, seq }
       this.seq = 0;
       this.lastTrackId = null; // never the same track twice in a row
-      this.adlibGap = 0; // turns since the last ad-lib
-      this.adlibCount = 0; // ad-libs so far, to alternate them
+      this.lastAdlib = null; // so the same ad-lib doesn't play twice running
       this.roundEndCount = 0; // turns so far, to cycle the round-end voiceovers
       this.started = false;
       this.loop = null;
@@ -724,14 +723,11 @@
       return (this.roundEndCount++ % ROUND_ENDS) + 1;
     }
 
-    // About every 3rd turn gets an ad-lib (never two turns running, 50/50 on the 3rd, always by the 4th),
-    // alternating "faaah" and "damn". Returns its name, or null for none.
+    // Every turn gets an ad-lib, picked at random (never the same one twice running). Returns its name.
     nextAdlib() {
-      this.adlibGap += 1;
-      const yes = this.adlibGap >= 4 || (this.adlibGap === 3 && this.random() < 0.5);
-      if (!yes) return null;
-      this.adlibGap = 0;
-      return ADLIBS[this.adlibCount++ % ADLIBS.length];
+      const options = ADLIBS.filter((n) => n !== this.lastAdlib);
+      this.lastAdlib = options[Math.floor(this.random() * options.length)];
+      return this.lastAdlib;
     }
 
     stopLoop() {

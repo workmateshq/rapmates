@@ -294,7 +294,7 @@
       trackBuffers.set(t.id, pending);
     });
   }
-  // Sampled sound effects: the golf clap that marks the end of a round, and the "faaah" ad-lib.
+  // Sampled sound effects: the golf clap that marks the end of a round, and the ad-libs (faaah, damn, bruh...).
   let clapBuffer = null;
   let cheerBuffer = null; // the crowd cheer under the podium confetti
   const roundEndBuffers = {}; // 1..ROUND_ENDS -> AudioBuffer
@@ -302,9 +302,9 @@
   const ROUND_END_DELAY = 2.5; // seconds after the golf clap starts
   const adlibBuffers = {};
   // Where each ad-lib's hit is in its file, so it can land on the beat.
-  const ADLIB_HIT_SEC = { faaah: 0.2, damn: 0.03 };
+  const ADLIB_HIT_SEC = { faaah: 0.2, damn: 0.03, bruh: 0.03, 'gah-dayum': 0.34, 'vine-boom': 0.09, 'youtube-slam': 0.14 };
   // How loud each ad-lib plays (1 = as recorded).
-  const ADLIB_LEVEL = { faaah: 0.4, damn: 1 };
+  const ADLIB_LEVEL = { faaah: 0.4, damn: 1, bruh: 1, 'gah-dayum': 1, 'vine-boom': 0.7, 'youtube-slam': 0.75 };
   let clapLoading = false;
   const loadSample = (a, url) => fetch(url)
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
@@ -1530,14 +1530,11 @@
   // ---------- Solo practice ----------
 
   // Solo: about every 3rd go gets an ad-lib, like a room (never twice running, always by the 4th), alternating.
-  let soloAdlibGap = 0;
-  let soloAdlibCount = 0;
+  let soloLastAdlib = null;
   function soloAdlib() {
-    soloAdlibGap += 1;
-    const yes = soloAdlibGap >= 4 || (soloAdlibGap === 3 && Math.random() < 0.5);
-    if (!yes) return null;
-    soloAdlibGap = 0;
-    return Engine.ADLIBS[soloAdlibCount++ % Engine.ADLIBS.length];
+    const options = Engine.ADLIBS.filter((n) => n !== soloLastAdlib);
+    soloLastAdlib = options[Math.floor(Math.random() * options.length)];
+    return soloLastAdlib;
   }
 
   let soloRoundEnds = 0; // cycles the round-end voiceovers in solo
@@ -1958,7 +1955,7 @@
       const t = start + (stage.introBeats - COUNT_IN + i) * stage.beatSec;
       if (t > a.currentTime) audio.clicks.push(...sfx.count(t, i === COUNT_IN - 1));
     }
-    // The ad-lib on some turns: its hit lands on the downbeat of rap bar 13 in Freestyle, or on the last beat
+    // The ad-lib on every turn: its hit lands on the downbeat of rap bar 13 in Freestyle, or on the last beat
     // of bar 6 (just before the last line) in Write Bars.
     const adlib = stage.forcedAdlib || (typeof stage.turn.adlib === 'string' ? stage.turn.adlib : null);
     if (adlib && adlibBuffers[adlib]) {
