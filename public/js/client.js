@@ -56,7 +56,8 @@
   let duckGain = null; // dips the music while the robot voice raps
   const soundPrefs = (() => {
     const read = (k) => { try { return localStorage.getItem(`rapmates-${k}`) !== 'off'; } catch { return true; } };
-    return { music: read('music'), sfx: read('sfx') };
+    // The music is always on (the game needs the beat); only sound effects can be switched off.
+    return { music: true, sfx: read('sfx') };
   })();
 
   function getAudioCtx() {
@@ -215,18 +216,18 @@
     sfx[name](...args);
   }
 
-  // ---------- Music and sound effects on/off ----------
+  // ---------- Sound effects on/off ----------
   function applySoundPrefs() {
     if (sfxGain) sfxGain.gain.value = soundPrefs.sfx ? 0.8 : 0;
     if (musicGain) musicGain.gain.value = soundPrefs.music ? 1 : 0;
-    [['music-toggle', soundPrefs.music, 'Music'], ['sfx-toggle', soundPrefs.sfx, 'Sound effects']].forEach(([id, on, label]) => {
+    [['sfx-toggle', soundPrefs.sfx, 'Sound effects']].forEach(([id, on, label]) => {
       const btn = $(id);
       btn.setAttribute('aria-pressed', String(on));
       btn.classList.toggle('off', !on);
       btn.title = `${label} ${on ? 'on' : 'off'} (click to turn ${on ? 'off' : 'on'})`;
     });
   }
-  [['music-toggle', 'music'], ['sfx-toggle', 'sfx']].forEach(([id, key]) => {
+  [['sfx-toggle', 'sfx']].forEach(([id, key]) => {
     $(id).addEventListener('click', (e) => {
       soundPrefs[key] = !soundPrefs[key];
       try { localStorage.setItem(`rapmates-${key}`, soundPrefs[key] ? 'on' : 'off'); } catch { /* private mode */ }
