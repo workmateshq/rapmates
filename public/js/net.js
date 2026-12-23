@@ -38,11 +38,15 @@
 
   // ICE servers: Google STUN for direct connections, plus TURN relays from config.js when configured.
   let iceServersPromise = null;
+  let iceServersAt = 0;
+  const ICE_REFRESH_MS = 60 * 60 * 1000; // TURN logins last 6 hours: fetch fresh ones once these are an hour old
   function getIceServers() {
-    if (iceServersPromise) return iceServersPromise;
+    if (iceServersPromise && Date.now() - iceServersAt < ICE_REFRESH_MS) return iceServersPromise;
+    iceServersAt = Date.now();
     iceServersPromise = (async () => {
       const stun = [{ urls: 'stun:stun.l.google.com:19302' }];
-      const url = (window.RAPMATES_CONFIG || {}).turnCredentialsUrl;
+      // (config.js's own, else Workmates' /mates-turn, which answers [] until its TURN server is set up)
+      const url = (window.RAPMATES_CONFIG || {}).turnCredentialsUrl || (window.MatesRelay && window.MatesRelay.turnUrl());
       if (!url) return stun;
       try {
         const controller = new AbortController();
@@ -488,7 +492,7 @@
     function emit(ev, ...args) {
       const ack = typeof args[args.length - 1] === 'function' ? args.pop() : () => {};
       // Connecting needs the relay settings first (fetched once, usually before anyone clicks).
-      if (!iceServers && (ev === 'createRoom' || ev === 'joinRoom' || ev === 'enterRoom')) {
+      if ((!iceServers || Date.now() - iceServersAt >= ICE_REFRESH_MS) && (ev === 'createRoom' || ev === 'joinRoom' || ev === 'enterRoom')) {
         return getIceServers().then((servers) => {
           iceServers = servers;
           emit(ev, ...args, ack);
